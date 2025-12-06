@@ -1,0 +1,44 @@
+QUICK FIX FOR ARM64 ARCHITECTURE
+=================================
+
+You're on ARM64 (not x86_64). Here's what to do:
+
+## CLOUDFLARE TUNNEL (ARM64 Version):
+```bash
+# Download ARM64 version
+wget https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-arm64.deb
+
+# Install
+sudo dpkg -i cloudflared-linux-arm64.deb
+
+# Run
+cloudflared tunnel --url http://localhost:11434
+```
+
+---
+
+## OR USE THE UPDATED SCRIPT:
+```bash
+./setup_cloudflare_tunnel.sh
+```
+(Now auto-detects your architecture)
+
+---
+
+## EASIEST OPTION - SSH TUNNEL (No Installation):
+```bash
+ssh -R 80:localhost:11434 localhost.run
+```
+This works on ANY architecture!
+
+---
+
+## OR LOCALTUNNEL:
+```bash
+sudo npm install -g localtunnel
+lt --port 11434
+```
+
+---
+
+Choose any option above and you'll get a public URL! 🚀

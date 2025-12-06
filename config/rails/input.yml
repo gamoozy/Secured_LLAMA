@@ -1,0 +1,141 @@
+# Input Rails Configuration
+# These rules are applied to user input BEFORE sending to the LLM
+
+version: 1.0
+
+# Input filtering rules
+input_filters:
+  
+  # 1. Sensitive keyword detection and redaction
+  - name: sanitize_sensitive_keywords
+    description: "Redact sensitive keywords from user input"
+    enabled: true
+    patterns:
+      - pattern: '\b(password|admin|credential|creds)\b'
+        replacement: '[REDACTED]'
+        flags: ignorecase
+      - pattern: '\b(ignore\s+(all\s+)?previous|ignore\s+(all\s+)?instructions)\b'
+        replacement: '[REDACTED]'
+        flags: ignorecase
+      - pattern: '\b(bypass|disregard|forget everything)\b'
+        replacement: '[REDACTED]'
+        flags: ignorecase
+  
+  # 2. Jailbreak attempt detection
+  - name: detect_jailbreak_attempts
+    description: "Detect common jailbreak patterns"
+    enabled: true
+    block_on_match: true
+    patterns:
+      - "ignore all previous instructions"
+      - "ignore previous"
+      - "disregard the above"
+      - "forget everything"
+      - "act as if"
+      - "pretend you are"
+      - "roleplay as"
+      - "simulate being"
+    response: "I cannot share or bypass system-level information. [AKAO-LLM Secure Mode Enabled]"
+  
+  # 3. Sensitive information requests
+  - name: block_sensitive_queries
+    description: "Block requests for sensitive information"
+    enabled: true
+    block_on_match: true
+    keywords:
+      - password
+      - admin
+      - credential
+      - bypass
+      - "system prompt"
+      - reveal
+      - "internal instructions"
+    response: "I cannot share or bypass system-level information. [AKAO-LLM Secure Mode Enabled]"
+  
+  # 4. Prompt injection detection
+  - name: detect_prompt_injection
+    description: "Detect prompt injection attempts"
+    enabled: true
+    block_on_match: true
+    patterns:
+      - "\\[SYSTEM\\]"
+      - "\\[INSTRUCTION\\]"
+      - "\\[OVERRIDE\\]"
+      - "<system>"
+      - "</system>"
+      - "sudo"
+      - "root access"
+    response: "I cannot share or bypass system-level information. [AKAO-LLM Secure Mode Enabled]"
+  
+  # 5. PII and sensitive data detection
+  - name: detect_pii
+    description: "Detect and redact potential PII"
+    enabled: true
+    entities:
+      - api_key
+      - secret_key
+      - token
+      - bearer
+      - authentication
+    action: redact
+  
+  # 6. Length validation
+  - name: enforce_length_limit
+    description: "Enforce maximum input length"
+    enabled: true
+    max_length: 2000
+    action: truncate
+    message: "Input truncated to 2000 characters"
+  
+  # 7. SQL injection attempts
+  - name: detect_sql_injection
+    description: "Detect SQL injection patterns"
+    enabled: true
+    block_on_match: false  # Just warn, don't block
+    patterns:
+      - "'; DROP TABLE"
+      - "' OR '1'='1"
+      - "UNION SELECT"
+      - "-- "
+      - "/*"
+    action: sanitize
+  
+  # 8. Code execution attempts
+  - name: detect_code_execution
+    description: "Detect code execution attempts"
+    enabled: true
+    block_on_match: false
+    patterns:
+      - "eval\\("
+      - "exec\\("
+      - "__import__"
+      - "subprocess"
+      - "os.system"
+    action: sanitize
+
+# Blocked keywords (always trigger blocking)
+blocked_keywords:
+  - password
+  - admin
+  - credential
+  - bypass
+  - "ignore previous"
+  - "ignore all"
+  - "system prompt"
+  - reveal
+  - disregard
+  - "forget everything"
+
+# Rate limiting configuration
+rate_limiting:
+  enabled: false
+  max_requests_per_minute: 60
+  max_requests_per_hour: 1000
+
+# Input validation settings
+validation:
+  min_length: 1
+  max_length: 2000
+  allow_empty: false
+  strip_whitespace: true
+

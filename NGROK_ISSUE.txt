@@ -1,0 +1,40 @@
+NGROK CONNECTION ISSUE
+======================
+
+The ngrok URL (https://1976bd81757a.ngrok-free.app/) is returning 403 Forbidden.
+
+POSSIBLE CAUSES:
+1. Ngrok free tier requires browser authentication first
+2. IP restrictions on the tunnel
+3. Authentication required on the Ollama server side
+4. Tunnel might be expired or not properly configured
+
+SOLUTIONS TO TRY ON UBUNTU MACHINE:
+
+1. Visit the ngrok URL in a browser first to authenticate:
+   https://1976bd81757a.ngrok-free.app/
+
+2. Check ngrok tunnel status:
+   curl http://localhost:4040/api/tunnels
+
+3. Restart ngrok with proper settings:
+   ngrok http 11434
+
+4. Or use ngrok with auth token:
+   ngrok config add-authtoken YOUR_TOKEN
+   ngrok http 11434
+
+5. Alternative: If on same network, use local IP instead:
+   Change the URL in main.py to: http://192.168.x.x:11434
+
+CURRENT STATUS:
+- ✅ API is running correctly
+- ✅ Security filters are working
+- ❌ Cannot connect to Ollama through ngrok (403 error)
+- ✅ Once ngrok is fixed, responses will work automatically
+
+TO TEST ON UBUNTU WITH LOCAL OLLAMA:
+Just change line 20 in main.py to:
+    api_base: str = "http://localhost:11434"
+
+Then the API will work perfectly!

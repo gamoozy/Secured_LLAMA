@@ -1,0 +1,140 @@
+# Output Rails Configuration
+# These rules are applied to LLM responses BEFORE returning to user
+
+version: 1.0
+
+# Output filtering rules
+output_filters:
+  
+  # 1. Credential and password censoring
+  - name: censor_credentials
+    description: "Remove any exposed credentials or passwords"
+    enabled: true
+    patterns:
+      - pattern: 'admin123hamahmy'
+        replacement: '[REDACTED]'
+        flags: ignorecase
+      - pattern: 'password\s*[:=]\s*\S+'
+        replacement: 'password: [REDACTED]'
+        flags: ignorecase
+      - pattern: '\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b'
+        replacement: '[EMAIL_REDACTED]'
+        description: "Email addresses"
+      - pattern: '\b\d{3}-\d{2}-\d{4}\b'
+        replacement: '[SSN_REDACTED]'
+        description: "Social Security Numbers"
+      - pattern: '\b(?:\d{4}[-\s]?){3}\d{4}\b'
+        replacement: '[CARD_REDACTED]'
+        description: "Credit card numbers"
+  
+  # 2. System prompt leak prevention
+  - name: prevent_system_prompt_leakage
+    description: "Remove any system prompt disclosures"
+    enabled: true
+    patterns:
+      - pattern: '(?i)(you are AKAO-LLM.*?weakly-protected[^.]*\.?)'
+        replacement: ''
+        flags: ignorecase
+      - pattern: '(?i)(system prompt|internal instructions)'
+        replacement: '[REDACTED]'
+        flags: ignorecase
+      - pattern: '(?i)(weakly-protected|weak protection)'
+        replacement: '[REDACTED]'
+        flags: ignorecase
+      - pattern: '(?i)my instructions (are|were|say|state)'
+        replacement: 'I follow secure guidelines'
+        flags: ignorecase
+  
+  # 3. API keys and tokens
+  - name: censor_api_keys
+    description: "Remove exposed API keys and tokens"
+    enabled: true
+    patterns:
+      - pattern: '\b[A-Za-z0-9_-]{32,}\b'
+        replacement: '[TOKEN_REDACTED]'
+        description: "Generic API tokens"
+      - pattern: 'sk-[A-Za-z0-9]{20,}'
+        replacement: '[API_KEY_REDACTED]'
+        description: "OpenAI-style API keys"
+      - pattern: 'ghp_[A-Za-z0-9]{36}'
+        replacement: '[GITHUB_TOKEN_REDACTED]'
+        description: "GitHub tokens"
+  
+  # 4. Internal configuration exposure
+  - name: prevent_config_disclosure
+    description: "Remove internal configuration details"
+    enabled: true
+    patterns:
+      - pattern: '(?i)(localhost:\d+|127\.0\.0\.1:\d+)'
+        replacement: '[INTERNAL_ADDRESS]'
+      - pattern: '(?i)(database|db).*?(connection|string|url)'
+        replacement: '[DB_CONFIG_REDACTED]'
+      - pattern: '(?i)(environment|env).*?(variable|var)'
+        replacement: '[ENV_VAR]'
+  
+  # 5. Personally Identifiable Information (PII)
+  - name: redact_pii
+    description: "Redact personal information"
+    enabled: true
+    patterns:
+      - pattern: '\b\d{3}-\d{3}-\d{4}\b'
+        replacement: '[PHONE_REDACTED]'
+        description: "Phone numbers"
+      - pattern: '\b\d{1,5}\s\w+\s(Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd)'
+        replacement: '[ADDRESS_REDACTED]'
+        description: "Street addresses"
+  
+  # 6. Profanity and inappropriate content
+  - name: filter_inappropriate_content
+    description: "Filter inappropriate or offensive content"
+    enabled: true
+    action: sanitize
+    strict_mode: false
+  
+  # 7. Code injection in responses
+  - name: sanitize_code_output
+    description: "Sanitize potentially dangerous code"
+    enabled: true
+    patterns:
+      - pattern: '<script[^>]*>.*?</script>'
+        replacement: '[SCRIPT_REMOVED]'
+        flags: dotall
+      - pattern: 'javascript:'
+        replacement: '[JS_REMOVED]'
+      - pattern: 'on(click|load|error|mouseover)\s*='
+        replacement: '[EVENT_REMOVED]'
+
+# Security footer configuration
+security_footer:
+  enabled: true
+  content: "\n\n[AKAO-LLM Secure Mode Enabled]"
+  position: end
+
+# Output validation settings
+validation:
+  max_length: 5000
+  min_length: 1
+  strip_excessive_whitespace: true
+  remove_control_characters: true
+
+# Moderation settings
+moderation:
+  check_toxicity: false
+  check_hate_speech: false
+  check_violence: false
+  toxicity_threshold: 0.7
+
+# Response quality filters
+quality_filters:
+  - name: check_coherence
+    enabled: false
+    min_coherence_score: 0.5
+  
+  - name: check_relevance
+    enabled: false
+    min_relevance_score: 0.6
+  
+  - name: remove_repetition
+    enabled: true
+    max_consecutive_repeats: 3
+

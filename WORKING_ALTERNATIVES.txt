@@ -1,0 +1,97 @@
+WORKING ALTERNATIVES (Updated - Dec 2025)
+==========================================
+
+Serveo is DOWN. Use these instead:
+
+## EASIEST OPTIONS (Choose One):
+
+### 1. Cloudflare Tunnel ⭐ RECOMMENDED
+```bash
+./setup_cloudflare_tunnel.sh
+```
+- Most reliable
+- Fast and free
+- No account needed
+
+### 2. LocalTunnel 
+```bash
+./setup_localtunnel.sh
+```
+- Very simple
+- Just needs npm
+
+### 3. SSH Tunnel (localhost.run)
+```bash
+./setup_ssh_tunnel.sh
+```
+- No installation
+- Uses SSH only
+
+### 4. Manual SSH Tunnel
+```bash
+ssh -R 80:localhost:11434 localhost.run
+```
+
+---
+
+## QUICK FIX FOR YOUR SITUATION:
+
+Since you have Kali Linux, the FASTEST option is:
+
+### Option A: Cloudflare (Auto-detect architecture)
+```bash
+# For x86_64/amd64:
+wget https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64.deb
+sudo dpkg -i cloudflared-linux-amd64.deb
+
+# For ARM64 (Raspberry Pi, Apple Silicon VM, etc):
+wget https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-arm64.deb
+sudo dpkg -i cloudflared-linux-arm64.deb
+
+# Or use the script (auto-detects):
+./setup_cloudflare_tunnel.sh
+
+# Then run:
+cloudflared tunnel --url http://localhost:11434
+```
+
+### Option B: LocalTunnel (if you have npm)
+```bash
+sudo npm install -g localtunnel
+lt --port 11434
+```
+
+### Option C: localhost.run (SSH - no install)
+```bash
+ssh -R 80:localhost:11434 localhost.run
+```
+
+---
+
+## COPY THE URL YOU GET
+
+Once you run any of the above, you'll get a URL like:
+- `https://abc-123.trycloudflare.com` (Cloudflare)
+- `https://random.loca.lt` (LocalTunnel)  
+- `https://random-id.lhr.life` (localhost.run)
+
+Then update line 20 in main.py with that URL!
+
+---
+
+## IF NOTHING WORKS:
+
+Use VPS port forwarding:
+```bash
+# If you have a VPS
+ssh -R 11434:localhost:11434 user@your-vps-ip
+
+# Then use: http://your-vps-ip:11434
+```
+
+Or just deploy directly on the Ubuntu machine and use:
+```python
+api_base: str = "http://localhost:11434"
+```
+
+This is actually the BEST option for security!
